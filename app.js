@@ -397,8 +397,9 @@ function parseReport(text) {
     return m ? m[1].trim() : def;
   };
 
-  // Page-1 paired-label end-anchor (next known label or end of line)
-  const NEXT_LABEL = "(?=\\s+(?:Test Time|Testing Organization|VIN|Customer|S\\/N|Rated Voltage|Rated Capacity|Version|Odometer Reading|Creation Date|Report ID)\\b|$)";
+  // Page-1 paired-label end-anchor (next known label, newline, or end of text;
+  // the regexes have no `m` flag, so a bare `$` would only match the very end)
+  const NEXT_LABEL = "(?=\\s+(?:Test Time|Testing Organization|VIN|Customer|S\\/N|Rated Voltage|Rated Capacity|Version|Odometer Reading|Creation Date|Report ID)\\b|\n|$)";
 
   const out = {
     /* --- Vehicle info ---
