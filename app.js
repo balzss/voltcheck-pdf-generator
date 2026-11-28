@@ -88,16 +88,10 @@ drop.addEventListener("drop", e => {
 downloadB.addEventListener("click", () => {
   if (!currentReport) return;
   // The print dialog uses document.title as the default filename for
-  // "Save as PDF" — set it just before printing and restore afterwards.
-  const prevTitle = document.title;
+  // "Save as PDF". Chrome on Android reads it after print() returns, so the
+  // title is set when the report loads and left in place (see handleFile).
   document.title = currentTitle;
   window.print();
-  // afterprint fires once the dialog closes (Chrome, Firefox, Safari)
-  const restore = () => {
-    document.title = prevTitle;
-    window.removeEventListener("afterprint", restore);
-  };
-  window.addEventListener("afterprint", restore);
 });
 
 /* ---------- PNG export (CARA reports only) ---------- */
@@ -169,6 +163,7 @@ async function handleFile(file) {
     }
 
     currentTitle = buildFilename(data);
+    document.title = currentTitle;
     currentData = data;
     downloadB.hidden = false;
     // The PNG is built around the SOH value, which non-CARA reports lack.
