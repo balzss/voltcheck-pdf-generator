@@ -105,7 +105,7 @@ downloadPngB.addEventListener("click", async () => {
     );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `${currentTitle}.png`;
+    a.download = `${buildFilename(currentData, "kep")}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   } catch (err) {
@@ -180,12 +180,21 @@ function showError(msg) {
   errorBox.hidden = false;
 }
 
-function buildFilename(d) {
-  const stamp = (d.creationDate || d.testTime || "").replace(/[^\d]/g, "").slice(0, 12);
-  const vinRaw = d.vin && d.vin !== "--" ? d.vin : "";
-  const vin = vinRaw.replace(/[^\w-]/g, "");
-  const parts = ["voltcheck", "jelentes", vin, stamp].filter(Boolean);
-  return parts.join("-");
+/* kind: "jelentes" for the PDF, "kep" for the PNG.
+   Result: voltcheck-<kind>-<brand>-<model>-<VIN>-<YYYY-MM-DD> */
+function buildFilename(d, kind = "jelentes") {
+  const slug = t => (t || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .trim().replace(/\s+/g, "-").replace(/[^\w-]/g, "");
+  // The vehicle line reads "2020/07-/Nissan/Leaf": brand and model are the
+  // last two "/"-separated segments.
+  const seg = (d.vehicle || "").split("/").map(x => x.trim()).filter(Boolean);
+  const [brand, model] = seg.length >= 2 ? seg.slice(-2) : ["", ""];
+  const vin = d.vin && d.vin !== "--" ? d.vin : "";
+  const m = (d.creationDate || d.testTime || "").match(/(\d{4})[-/.](\d{2})[-/.](\d{2})/);
+  const date = m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+  return ["voltcheck", kind, slug(brand), slug(model), slug(vin), date]
+    .filter(Boolean).join("-");
 }
 
 /* ============================================================
