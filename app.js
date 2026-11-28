@@ -533,9 +533,9 @@ function parseDtcCodes(norm) {
 
 /* Parse module voltage rows.
    Each row has the form:  M<i> (#<a>-#<b>) <moduleV> V <c1> V <c2> V <c3> V <c4> V
-   Some BMSes have more cells per module — accept 1–8 cell values. */
+   Some BMSes have more cells per module — accept any number of cell values. */
 function parseModuleVoltageRows(flat) {
-  const re = /M(\d+)\s*\(#(\d+)\s*-\s*#(\d+)\)\s+((?:[\d.]+\s*V\s+){2,9})/g;
+  const re = /M(\d+)\s*\(#(\d+)\s*-\s*#(\d+)\)\s+((?:[\d.]+\s*V\s+){2,})/g;
   const rows = [];
   let m;
   while ((m = re.exec(flat)) !== null) {
@@ -1015,7 +1015,7 @@ function renderReport(d) {
   const tBody2 = root.querySelector('[data-table="voltage-2"] tbody');
   d.moduleRows.forEach((row, i) => {
     const target = i < PAGE2_ROWS ? tBody1 : tBody2;
-    if (target) target.appendChild(buildModuleRow(row, cellMin, cellMax));
+    if (target) buildModuleRow(row, cellMin, cellMax).forEach(tr => target.appendChild(tr));
   });
 
   /* ---------- Temperature table (heat-mapped like the voltage table) ---------- */
@@ -1038,35 +1038,45 @@ function renderReport(d) {
 
 /* ---------- Module row builder ----------
    row = { moduleIdx, cellFrom, cellTo, moduleV, cellV: [...] }
-   We render 8 cell columns total, padding empty cells with placeholder dashes. */
+   Always 8 cell columns. Fewer cells leave the rest empty; more cells wrap onto
+   extra rows beneath. Returns an array of <tr>; only the first carries the
+   module label and voltage. */
 function buildModuleRow(row, cellMin, cellMax) {
-  const tr = document.createElement("tr");
+  const COLS = 8;
+  const chunks = Math.max(1, Math.ceil(row.cellV.length / COLS));
+  const trs = [];
 
-  const label = document.createElement("td");
-  label.className = "row-label";
-  label.textContent = `M${row.moduleIdx} (#${row.cellFrom}-#${row.cellTo})`;
-  tr.appendChild(label);
+  for (let k = 0; k < chunks; k++) {
+    const tr = document.createElement("tr");
+    if (k === 0) tr.className = "module-first";
 
-  const mv = document.createElement("td");
-  mv.className = "row-modval";
-  mv.textContent = row.moduleV.toFixed(2) + " V";
-  tr.appendChild(mv);
+    const label = document.createElement("td");
+    label.className = "row-label";
+    if (k === 0) label.textContent = `M${row.moduleIdx} (#${row.cellFrom}-#${row.cellTo})`;
+    tr.appendChild(label);
 
-  for (let i = 0; i < 8; i++) {
-    const td = document.createElement("td");
-    td.className = "cell";
-    const v = row.cellV[i];
-    if (v == null) {
-      td.textContent = "";
-    } else {
-      td.textContent = formatCellV(v) + " V";
-      // Tint cell by where its value falls in the [min,max] band
-      const tint = cellMax > cellMin ? (v - cellMin) / (cellMax - cellMin) : 0;
-      td.style.setProperty("--tint", tint.toFixed(3));
+    const mv = document.createElement("td");
+    mv.className = "row-modval";
+    if (k === 0) mv.textContent = row.moduleV.toFixed(2) + " V";
+    tr.appendChild(mv);
+
+    for (let i = 0; i < COLS; i++) {
+      const td = document.createElement("td");
+      td.className = "cell";
+      const v = row.cellV[k * COLS + i];
+      if (v == null) {
+        td.textContent = "";
+      } else {
+        td.textContent = formatCellV(v) + " V";
+        // Tint cell by where its value falls in the [min,max] band
+        const tint = cellMax > cellMin ? (v - cellMin) / (cellMax - cellMin) : 0;
+        td.style.setProperty("--tint", tint.toFixed(3));
+      }
+      tr.appendChild(td);
     }
-    tr.appendChild(td);
+    trs.push(tr);
   }
-  return tr;
+  return trs;
 }
 
 function formatCellV(v) {

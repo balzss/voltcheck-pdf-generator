@@ -560,6 +560,10 @@ button:hover { background: #000; }
 .mod-table td.cell {
   position: relative;
 }
+/* Modules wider than 8 cells wrap onto extra rows; mark where each module starts */
+.mod-table tbody tr.module-first td {
+  border-top: 1px solid var(--vc-ink);
+}
 /* Lightly tint each cell by its rank (assigned by JS via --tint) */
 .mod-table td.cell {
   background: rgba(0, 230, 118, calc(var(--tint, 0) * 0.5));
